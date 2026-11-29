@@ -48,10 +48,12 @@ jobs:
       - name: Deploy package to AWS Lambda
         working-directory: backend
         run: |
-          echo "Deploying to Lambda function: ${{ vars.LAMBDA_FUNCTION_NAME || env.LAMBDA_FUNCTION_NAME }} in region: ${{ env.AWS_REGION }}"
+          FUNCTION_NAME="${LAMBDA_FUNCTION_NAME:-flight-detective-backend}"
+          REGION="${AWS_REGION:-ap-south-1}"
+          echo "Deploying to Lambda function: $FUNCTION_NAME in region: $REGION"
           aws lambda update-function-code \
-            --function-name "${{ vars.LAMBDA_FUNCTION_NAME || env.LAMBDA_FUNCTION_NAME }}" \
-            --region "${{ env.AWS_REGION }}" \
+            --function-name "$FUNCTION_NAME" \
+            --region "$REGION" \
             --zip-file "fileb://flight-detective-lambda.zip"
 
   deploy-frontend:
