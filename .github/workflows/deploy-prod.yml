@@ -51,27 +51,12 @@ jobs:
           FUNCTION_NAME="${LAMBDA_FUNCTION_NAME:-flight-detective-backend}"
           REGION="${AWS_REGION:-ap-south-1}"
           ZIP_PATH="$(pwd)/flight-detective-lambda.zip"
-          echo "Deploying to Lambda function: $FUNCTION_NAME in region: $REGION from $ZIP_PATH"
+          echo "Deploying $ZIP_PATH to Lambda function: $FUNCTION_NAME in region: $REGION"
           ls -lh "$ZIP_PATH"
-
-          EXIT_CODE=0
-          OUTPUT=$(aws lambda update-function-code \
+          aws lambda update-function-code \
             --function-name "$FUNCTION_NAME" \
             --region "$REGION" \
-            --zip-file "fileb://$ZIP_PATH" 2>&1) || EXIT_CODE=$?
-
-          echo "$OUTPUT"
-
-          if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "### Lambda Deployment Failed (Exit Code: $EXIT_CODE)" >> $GITHUB_STEP_SUMMARY
-            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-            echo "$OUTPUT" >> $GITHUB_STEP_SUMMARY
-            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-            exit $EXIT_CODE
-          fi
-
-          echo "### Lambda Deployment Succeeded" >> $GITHUB_STEP_SUMMARY
-          echo "Updated function \`$FUNCTION_NAME\` in \`$REGION\`." >> $GITHUB_STEP_SUMMARY
+            --zip-file "fileb://$ZIP_PATH"
 
   deploy-frontend:
     name: Deploy Frontend (S3 + CloudFront)

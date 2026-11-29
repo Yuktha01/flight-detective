@@ -55,35 +55,46 @@ async function main() {
   // Copy bundled file as lambda.js so handler is lambda.handler
   fs.copyFileSync(outfile, path.join(STAGING_DIR, 'lambda.js'));
 
-  // 3. Create ZIP archive
+  // 3. Create real ZIP archive (never use tar, which produces tarballs that AWS CLI rejects)
   console.log('Step 2: Creating deployment ZIP package...');
   let archived = false;
 
+  // Attempt 1: python -m zipfile (always available on Ubuntu CI runners and Windows dev environments)
   try {
-    const relativeZip = path.relative(STAGING_DIR, OUTPUT_ZIP);
-    execSync(`tar -a -c -f "${relativeZip}" *`, {
+    const pyCmd = process.platform === 'win32' ? 'python' : 'python3';
+    execSync(`${pyCmd} -m zipfile -c "${OUTPUT_ZIP}" lambda.js`, {
       cwd: STAGING_DIR,
       stdio: 'pipe',
-      shell: process.platform === 'win32' ? 'powershell' : '/bin/sh',
     });
-    archived = true;
-  } catch (_tarErr) {}
+    if (fs.existsSync(OUTPUT_ZIP) && fs.statSync(OUTPUT_ZIP).size > 0) {
+      archived = true;
+    }
+  } catch (_pyErr) {}
 
+  // Attempt 2: native zip command (Linux / macOS)
+  if (!archived && process.platform !== 'win32') {
+    try {
+      execSync(`zip -q -r "${OUTPUT_ZIP}" lambda.js`, {
+        cwd: STAGING_DIR,
+        stdio: 'pipe',
+      });
+      if (fs.existsSync(OUTPUT_ZIP) && fs.statSync(OUTPUT_ZIP).size > 0) {
+        archived = true;
+      }
+    } catch (_zipErr) {}
+  }
+
+  // Attempt 3: PowerShell Compress-Archive (Windows fallback)
   if (!archived && process.platform === 'win32') {
     try {
       execSync(
-        `powershell -NoProfile -Command "Compress-Archive -Path '${STAGING_DIR}\\*' -DestinationPath '${OUTPUT_ZIP}' -Force"`,
-        { stdio: 'inherit' }
+        `powershell -NoProfile -Command "Compress-Archive -Path '${STAGING_DIR}\\lambda.js' -DestinationPath '${OUTPUT_ZIP}' -Force"`,
+        { stdio: 'pipe' }
       );
-      archived = true;
+      if (fs.existsSync(OUTPUT_ZIP) && fs.statSync(OUTPUT_ZIP).size > 0) {
+        archived = true;
+      }
     } catch (_psErr) {}
-  }
-
-  if (!archived) {
-    execSync(`zip -r "${OUTPUT_ZIP}" .`, {
-      cwd: STAGING_DIR,
-      stdio: 'inherit',
-    });
   }
 
   // Clean staging directory
