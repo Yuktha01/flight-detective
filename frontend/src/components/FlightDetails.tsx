@@ -211,11 +211,22 @@ function FlightSummary({ flight, onRefresh, isRefreshing }: FlightDetailsProps) 
               )}
               {(flight.aircraft?.registration || flight.aircraft?.iata || flight.aircraft?.icao) && (
                 <span className="record-codes">
-                  Aircraft: {[
-                    flight.aircraft.registration,
+                  Aircraft:{' '}
+                  {flight.aircraft.registration && (
+                    <span className="aircraft-reg">{flight.aircraft.registration}</span>
+                  )}
+                  {[
                     flight.aircraft.iata && `IATA ${flight.aircraft.iata}`,
                     flight.aircraft.icao && `ICAO ${flight.aircraft.icao}`,
-                  ].filter(Boolean).join(' · ')}
+                  ].filter(Boolean).length > 0 && (
+                    <span>
+                      {flight.aircraft.registration ? ' · ' : ''}
+                      {[
+                        flight.aircraft.iata && `IATA ${flight.aircraft.iata}`,
+                        flight.aircraft.icao && `ICAO ${flight.aircraft.icao}`,
+                      ].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
                 </span>
               )}
             </div>

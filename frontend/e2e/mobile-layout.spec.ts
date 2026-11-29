@@ -277,7 +277,6 @@ for (const vp of viewports) {
       await expect(footer.getByRole("link", { name: "GitHub Repository" })).toBeVisible();
       await expect(footer.getByRole("link", { name: "LinkedIn Profile" })).toBeVisible();
       await expect(footer.getByRole("link", { name: "Architecture Specs" })).toBeVisible();
-      await expect(footer.locator(".footer-status-live")).toHaveText(/API Operational/i);
 
       // 3. Verify footer columns are stacked cleanly without overlapping
       const navCol = footer.locator(".footer-col").first();

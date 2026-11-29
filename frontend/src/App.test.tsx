@@ -154,7 +154,7 @@ describe('Flight Detective app', () => {
     expect(screen.getAllByText('SVO')[0]).toBeInTheDocument()
     expect(screen.getAllByText('LED')[0]).toBeInTheDocument()
     expect(screen.getByText('This flight is delayed by 15 minutes.')).toBeInTheDocument()
-    expect(screen.getByText('RA-12345')).toBeInTheDocument()
+    expect(screen.getAllByText(/RA-12345/)[0]).toBeInTheDocument()
     expect(screen.getByText('Ground speed')).toBeInTheDocument()
   })
 
