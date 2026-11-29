@@ -225,4 +225,31 @@ describe('FlightDetails - Route Ticket Tear Interaction', () => {
 
     vi.restoreAllMocks()
   })
+
+  it('renders concise mock data notice banner and pill when flight.isMock is true', () => {
+    const mockFlightWithFlag: FlightResponse = {
+      ...mockFlight,
+      isMock: true,
+    }
+
+    render(<FlightDetails flight={mockFlightWithFlag} />)
+
+    // Notice banner
+    const banner = screen.getByRole('status', { name: /mock data notice/i })
+    expect(banner).toBeInTheDocument()
+    expect(screen.queryByText('FYI')).not.toBeInTheDocument()
+    expect(screen.getByText(/showing mock data — upstream aviationstack api monthly quota has been reached/i)).toBeInTheDocument()
+
+    // Freshness pill in header
+    expect(screen.getByText(/mock data · quota reached/i)).toBeInTheDocument()
+    expect(screen.queryByText(/aviationstack · retrieved/i)).not.toBeInTheDocument()
+  })
+
+  it('displays aircraft details in technical badges when aircraft info is present', () => {
+    render(<FlightDetails flight={mockFlight} />)
+
+    expect(screen.getByText(/Aircraft:/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/G-XWBA/i).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('British Airways').length).toBeGreaterThanOrEqual(1)
+  })
 })

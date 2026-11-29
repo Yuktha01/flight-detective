@@ -149,12 +149,20 @@ function FlightSummary({ flight, onRefresh, isRefreshing }: FlightDetailsProps) 
           <p className="section-kicker">
             FLIGHT BRIEF <span className="kicker-sep">/</span> <span>{formatFlightDate(flight.flight.date)}</span>
           </p>
-          {flight.retrievedAt && (
+          {flight.isMock ? (
+            <span
+              className="data-freshness-pill mock-data-pill"
+              title="Showing mock data: AviationStack monthly quota reached"
+            >
+              <span className="freshness-dot mock-dot" aria-hidden="true" />
+              Mock Data · Quota Reached
+            </span>
+          ) : flight.retrievedAt ? (
             <span className="data-freshness-pill" title="Data retrieved via Aviationstack API">
               <span className="freshness-dot" aria-hidden="true" />
               Aviationstack · Retrieved {formatDateTime(flight.retrievedAt)}
             </span>
-          )}
+          ) : null}
         </div>
 
         <div className="flight-hero-actions">
@@ -198,6 +206,15 @@ function FlightSummary({ flight, onRefresh, isRefreshing }: FlightDetailsProps) 
                   Airline codes: {[
                     flight.airline.iata && `IATA ${flight.airline.iata}`,
                     flight.airline.icao && `ICAO ${flight.airline.icao}`,
+                  ].filter(Boolean).join(' · ')}
+                </span>
+              )}
+              {(flight.aircraft?.registration || flight.aircraft?.iata || flight.aircraft?.icao) && (
+                <span className="record-codes">
+                  Aircraft: {[
+                    flight.aircraft.registration,
+                    flight.aircraft.iata && `IATA ${flight.aircraft.iata}`,
+                    flight.aircraft.icao && `ICAO ${flight.aircraft.icao}`,
                   ].filter(Boolean).join(' · ')}
                 </span>
               )}
@@ -1380,41 +1397,35 @@ function FlightTimeline({ flight }: FlightDetailsProps) {
       </div>
 
       <p className="timeline-data-note">
-        Timings reflect carrier-reported gate and runway events. Times are shown in your local timezone.
+        {flight.isMock
+          ? 'Timings and delay indicators are simulated based on realistic corridor schedules while upstream AviationStack API quota is paused.'
+          : 'Timings reflect carrier-reported gate and runway events. Times are shown in your local timezone.'}
       </p>
     </section>
   )
 }
 
-function AircraftInfo({ flight }: FlightDetailsProps) {
-  const aircraft = flight.aircraft
-  if (!aircraft || ![aircraft.registration, aircraft.iata, aircraft.icao].some(Boolean)) return null
-
+function MockDataNoticeBanner() {
   return (
-    <section className="detail-section equipment-section" aria-labelledby="aircraft-heading">
-      <p className="section-kicker">EQUIPMENT</p>
-      <h3 id="aircraft-heading">Aircraft</h3>
-      <dl className="compact-details">
-        {aircraft.registration && (
-          <div className="spec-item">
-            <dt>Registration</dt>
-            <dd className="mono-value">{aircraft.registration}</dd>
-          </div>
-        )}
-        {aircraft.iata && (
-          <div className="spec-item">
-            <dt>IATA type</dt>
-            <dd className="mono-value">{aircraft.iata}</dd>
-          </div>
-        )}
-        {aircraft.icao && (
-          <div className="spec-item">
-            <dt>ICAO type</dt>
-            <dd className="mono-value">{aircraft.icao}</dd>
-          </div>
-        )}
-      </dl>
-    </section>
+    <aside className="mock-data-notice-banner" role="status" aria-label="Mock data notice">
+      <svg
+        className="mock-notice-icon"
+        viewBox="0 0 20 20"
+        fill="currentColor"
+        width="16"
+        height="16"
+        aria-hidden="true"
+      >
+        <path
+          fillRule="evenodd"
+          d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
+          clipRule="evenodd"
+        />
+      </svg>
+      <p className="mock-notice-text">
+        Showing mock data — upstream AviationStack API monthly quota has been reached.
+      </p>
+    </aside>
   )
 }
 
@@ -1740,6 +1751,8 @@ export function FlightDetails({ flight, onRefresh, isRefreshing }: FlightDetails
 
   return (
     <div className="flight-details-editorial" key={flightKey}>
+      {flight.isMock && <MockDataNoticeBanner />}
+
       {/* 1. Dominant Flight Identity Hero */}
       <div className="briefing-stage briefing-stage-1">
         <FlightSummary flight={flight} onRefresh={onRefresh} isRefreshing={isRefreshing} />
@@ -1759,7 +1772,6 @@ export function FlightDetails({ flight, onRefresh, isRefreshing }: FlightDetails
       <div className="briefing-stage briefing-stage-4">
         <div className="details-editorial-grid">
           <FlightTimeline flight={flight} />
-          <AircraftInfo flight={flight} />
           <LiveFlightInfo flight={flight} />
         </div>
       </div>
