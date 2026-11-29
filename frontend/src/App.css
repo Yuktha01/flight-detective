@@ -2129,14 +2129,14 @@ h1.hero-heading-editorial {
 
 /* 4. Schedule and Technical Telemetry Grid */
 .details-editorial-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 28px;
 }
 
 .timeline-section,
 .detail-section {
-  padding: 32px;
+  padding: 28px 30px;
   background: var(--bg-canvas);
   border: 1px solid var(--border-medium);
   border-radius: 20px;
@@ -2155,30 +2155,44 @@ h1.hero-heading-editorial {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px;
+  padding: 20px 22px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  border-radius: 14px;
+  min-width: 0;
 }
 
 .timing-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .timing-header h4 {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
   color: #ffffff;
+  margin: 0;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
 }
 
 .timing-delta-badge {
   font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 4px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
 }
 
 .timing-delta-badge.delayed {
@@ -2196,29 +2210,35 @@ h1.hero-heading-editorial {
 .timing-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .timing-row {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
 }
 
 .timing-row dt {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
   color: #94a3b8;
   letter-spacing: 0.08em;
+  flex-shrink: 0;
 }
 
 .timing-row dd {
   font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 600;
   color: #f1f5f9;
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .row-estimated dd {
@@ -2233,14 +2253,15 @@ h1.hero-heading-editorial {
   font-family: var(--font-mono);
   font-size: 11px;
   color: #64748b;
-  line-height: 1.4;
+  line-height: 1.45;
   padding-top: 12px;
   border-top: 1px solid var(--border-subtle);
+  margin: 0;
 }
 
 .compact-details {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(2, 1fr);
   gap: 12px;
 }
 
@@ -2248,10 +2269,10 @@ h1.hero-heading-editorial {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 14px;
+  padding: 14px 16px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 .spec-item dt {
@@ -2265,9 +2286,46 @@ h1.hero-heading-editorial {
 
 .spec-item dd.mono-value {
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   color: #ffffff;
+  margin: 0;
+}
+
+/* Mock Data Notice Banner */
+.mock-data-notice-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.mock-notice-icon {
+  color: #fbbf24;
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+.mock-notice-text {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #e2e8f0;
+  margin: 0;
+}
+
+.data-freshness-pill.mock-data-pill {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+  color: #fbbf24;
+}
+
+.freshness-dot.mock-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 6px #f59e0b;
 }
 
 .live-section {
@@ -2764,7 +2822,7 @@ h1.hero-heading-editorial {
 
 .footer-links {
   display: flex;
-  gap: 32px;
+  gap: 48px;
   flex-wrap: wrap;
 }
 
@@ -2818,10 +2876,6 @@ h1.hero-heading-editorial {
 
 .footer-linkedin-link:hover {
   color: #38bdf8;
-}
-
-.footer-status-live {
-  color: #4ade80;
 }
 
 .footer-bottom {
@@ -3707,7 +3761,7 @@ h1.hero-heading-editorial {
   .footer-links {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px 16px;
+    gap: 16px 24px;
     width: 100%;
   }
 
@@ -3723,26 +3777,6 @@ h1.hero-heading-editorial {
   .footer-link {
     font-size: 12.5px;
     padding: 2px 0;
-  }
-
-  .footer-col-status {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    padding-top: 8px;
-    border-top: 1px dashed rgba(255, 255, 255, 0.08);
-  }
-
-  .footer-col-status .footer-col-title {
-    margin-bottom: 0;
-    color: #94a3b8;
-  }
-
-  .footer-col-status .footer-status-live {
-    font-size: 12px;
-    padding: 0;
   }
 
   .footer-bottom {

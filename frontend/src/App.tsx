@@ -520,10 +520,6 @@ function App() {
                 Architecture Specs
               </a>
             </div>
-            <div className="footer-col footer-col-status">
-              <span className="footer-col-title">Status</span>
-              <span className="footer-link footer-status-live">● API Operational</span>
-            </div>
           </div>
         </div>
         <div className="footer-bottom">
