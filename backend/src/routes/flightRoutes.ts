@@ -79,6 +79,11 @@ router.get("/discover", async (req, res) => {
       const cached = discoveryCache.get("current");
       if (cached !== undefined) {
         res.setHeader("X-Cache", "HIT");
+        if (cached && typeof cached === "object" && (cached as any).isMock) {
+          res.setHeader("X-Flight-Data-Source", "mock-fallback");
+        } else {
+          res.setHeader("X-Flight-Data-Source", "upstream");
+        }
         res.json(cached);
         return;
       }
@@ -87,6 +92,10 @@ router.get("/discover", async (req, res) => {
     const discovery = await discoverFlights(10);
 
     res.setHeader("X-Cache", "MISS");
+    res.setHeader(
+      "X-Flight-Data-Source",
+      discovery.isMock ? "mock-fallback" : "upstream",
+    );
     // Cache discovery results for 60 seconds
     discoveryCache.set("current", discovery, 60);
     res.json(discovery);
@@ -126,6 +135,10 @@ router.get("/:flightNumber", async (req, res) => {
           });
           return;
         }
+        res.setHeader(
+          "X-Flight-Data-Source",
+          (cached as any).isMock ? "mock-fallback" : "upstream",
+        );
         res.json(cached);
         return;
       }
@@ -147,6 +160,10 @@ router.get("/:flightNumber", async (req, res) => {
       return;
     }
 
+    res.setHeader(
+      "X-Flight-Data-Source",
+      flight.isMock ? "mock-fallback" : "upstream",
+    );
     // Cache successful results for 120 seconds
     flightCache.set(flightNumber, flight, 120);
     res.json(flight);

@@ -88,10 +88,12 @@ const mockFlightData = {
 };
 
 describe("GET /api/flights/:flightNumber", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
     flightCache.clear();
     discoveryCache.clear();
+    await flightRateLimiter.resetKey("::ffff:127.0.0.1");
+    await flightRateLimiter.resetKey("127.0.0.1");
   });
 
   it("returns 404 when the flight is not found", async () => {
@@ -212,19 +214,40 @@ describe("GET /api/flights/:flightNumber", () => {
     });
   });
 
-  it("maps upstream quota/rate-limit errors to 503 PROVIDER_QUOTA_EXCEEDED", async () => {
+  it("maps upstream quota/rate-limit errors to 503 PROVIDER_QUOTA_EXCEEDED when mock fallback is disabled", async () => {
+    const orig = process.env.ENABLE_MOCK_FALLBACK;
+    process.env.ENABLE_MOCK_FALLBACK = "false";
+    try {
+      vi.mocked(getFlight).mockRejectedValue(new ProviderQuotaError("quota exceeded", 104));
+
+      const response = await request(app).get("/api/flights/SU1531");
+
+      expect(response.status).toBe(503);
+      expect(response.body).toEqual({
+        error: {
+          code: "PROVIDER_QUOTA_EXCEEDED",
+          message:
+            "Flight data service is temporarily unavailable due to upstream rate limits. Please try again later.",
+        },
+      });
+    } finally {
+      if (orig !== undefined) {
+        process.env.ENABLE_MOCK_FALLBACK = orig;
+      } else {
+        delete process.env.ENABLE_MOCK_FALLBACK;
+      }
+    }
+  });
+
+  it("serves mock flight details with 200 and X-Flight-Data-Source: mock-fallback when quota exceeded and fallback is enabled", async () => {
     vi.mocked(getFlight).mockRejectedValue(new ProviderQuotaError("quota exceeded", 104));
 
-    const response = await request(app).get("/api/flights/SU1531");
+    const response = await request(app).get("/api/flights/BA249");
 
-    expect(response.status).toBe(503);
-    expect(response.body).toEqual({
-      error: {
-        code: "PROVIDER_QUOTA_EXCEEDED",
-        message:
-          "Flight data service is temporarily unavailable due to upstream rate limits. Please try again later.",
-      },
-    });
+    expect(response.status).toBe(200);
+    expect(response.headers["x-flight-data-source"]).toBe("mock-fallback");
+    expect(response.body.flight.iata).toBe("BA249");
+    expect(response.body.isMock).toBe(true);
   });
 
   it("maps upstream auth errors to 500 FLIGHT_DATA_UNAVAILABLE without leaking secrets", async () => {
@@ -359,9 +382,11 @@ describe("GET /api/health", () => {
 });
 
 describe("GET /api/flights/discover", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
     discoveryCache.clear();
+    await flightRateLimiter.resetKey("::ffff:127.0.0.1");
+    await flightRateLimiter.resetKey("127.0.0.1");
   });
 
   it("returns 200 with discovered flights and X-Cache: MISS on first request", async () => {
@@ -427,12 +452,32 @@ describe("GET /api/flights/discover", () => {
     expect(response.body.error.code).toBe("UPSTREAM_TIMEOUT");
   });
 
-  it("maps provider quota error on discovery to 503 PROVIDER_QUOTA_EXCEEDED", async () => {
+  it("maps provider quota error on discovery to 503 PROVIDER_QUOTA_EXCEEDED when mock fallback is disabled", async () => {
+    const orig = process.env.ENABLE_MOCK_FALLBACK;
+    process.env.ENABLE_MOCK_FALLBACK = "false";
+    try {
+      vi.mocked(getRecentFlights).mockRejectedValue(new ProviderQuotaError("quota exceeded", 104));
+
+      const response = await request(app).get("/api/flights/discover");
+      expect(response.status).toBe(503);
+      expect(response.body.error.code).toBe("PROVIDER_QUOTA_EXCEEDED");
+    } finally {
+      if (orig !== undefined) {
+        process.env.ENABLE_MOCK_FALLBACK = orig;
+      } else {
+        delete process.env.ENABLE_MOCK_FALLBACK;
+      }
+    }
+  });
+
+  it("serves mock discovered flights with 200 and X-Flight-Data-Source: mock-fallback when quota exceeded and fallback is enabled", async () => {
     vi.mocked(getRecentFlights).mockRejectedValue(new ProviderQuotaError("quota exceeded", 104));
 
     const response = await request(app).get("/api/flights/discover");
-    expect(response.status).toBe(503);
-    expect(response.body.error.code).toBe("PROVIDER_QUOTA_EXCEEDED");
+    expect(response.status).toBe(200);
+    expect(response.headers["x-flight-data-source"]).toBe("mock-fallback");
+    expect(response.body.flights.length).toBeGreaterThan(0);
+    expect(response.body.isMock).toBe(true);
   });
 
   it("maps connection failure on discovery to 502 PROVIDER_ERROR without caching", async () => {

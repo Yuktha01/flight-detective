@@ -5,7 +5,11 @@ import {
   getDelaySummary,
   investigateFlight,
 } from "./flightService";
-import { getFlight, getRecentFlights } from "./aviationstackService";
+import {
+  getFlight,
+  getRecentFlights,
+  ProviderQuotaError,
+} from "./aviationstackService";
 
 // describe → group tests
 //     ↓
@@ -16,10 +20,14 @@ import { getFlight, getRecentFlights } from "./aviationstackService";
 // toBe → compare actual result with expected result
 //vi is Vitest's utility for things like mocking functions and spying on calls.
 
-vi.mock("./aviationstackService", () => ({
-  getFlight: vi.fn(),
-  getRecentFlights: vi.fn(),
-}));
+vi.mock("./aviationstackService", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./aviationstackService")>();
+  return {
+    ...actual,
+    getFlight: vi.fn(),
+    getRecentFlights: vi.fn(),
+  };
+});
 
 const mockFlight = {
   flight_date: "2026-09-13",
@@ -524,6 +532,76 @@ describe("discoverFlights", () => {
     expect(result.flights).toHaveLength(1);
     expect(result.flights[0].airlineName).toBe("Lufthansa");
     expect(result.flights[0].status).toBe("landed");
+  });
+});
+
+describe("investigateFlight with mock fallback", () => {
+  it("falls back to mock flight data when upstream throws ProviderQuotaError and fallback is enabled", async () => {
+    vi.mocked(getFlight).mockRejectedValue(new ProviderQuotaError("quota exceeded", 104));
+
+    const result = await investigateFlight("BA249");
+
+    expect(result).not.toBeNull();
+    expect(result?.flight.iata).toBe("BA249");
+    expect(result?.isMock).toBe(true);
+  });
+
+  it("re-throws ProviderQuotaError when ENABLE_MOCK_FALLBACK is false", async () => {
+    const original = process.env.ENABLE_MOCK_FALLBACK;
+    process.env.ENABLE_MOCK_FALLBACK = "false";
+    try {
+      vi.mocked(getFlight).mockRejectedValue(new ProviderQuotaError("quota exceeded", 104));
+      await expect(investigateFlight("BA249")).rejects.toThrow(ProviderQuotaError);
+    } finally {
+      if (original !== undefined) {
+        process.env.ENABLE_MOCK_FALLBACK = original;
+      } else {
+        delete process.env.ENABLE_MOCK_FALLBACK;
+      }
+    }
+  });
+
+  it("returns mock data immediately without calling getFlight when USE_MOCK_DATA is true", async () => {
+    const original = process.env.USE_MOCK_DATA;
+    process.env.USE_MOCK_DATA = "true";
+    try {
+      const result = await investigateFlight("EK202");
+      expect(result?.flight.iata).toBe("EK202");
+      expect(result?.isMock).toBe(true);
+      expect(getFlight).not.toHaveBeenCalled();
+    } finally {
+      if (original !== undefined) {
+        process.env.USE_MOCK_DATA = original;
+      } else {
+        delete process.env.USE_MOCK_DATA;
+      }
+    }
+  });
+});
+
+describe("discoverFlights with mock fallback", () => {
+  it("falls back to mock discovery when upstream throws ProviderQuotaError and fallback is enabled", async () => {
+    vi.mocked(getRecentFlights).mockRejectedValue(new ProviderQuotaError("quota exceeded", 104));
+
+    const result = await discoverFlights(5);
+
+    expect(result.flights.length).toBeGreaterThanOrEqual(1);
+    expect(result.isMock).toBe(true);
+  });
+
+  it("re-throws ProviderQuotaError on discovery when ENABLE_MOCK_FALLBACK is false", async () => {
+    const original = process.env.ENABLE_MOCK_FALLBACK;
+    process.env.ENABLE_MOCK_FALLBACK = "false";
+    try {
+      vi.mocked(getRecentFlights).mockRejectedValue(new ProviderQuotaError("quota exceeded", 104));
+      await expect(discoverFlights(5)).rejects.toThrow(ProviderQuotaError);
+    } finally {
+      if (original !== undefined) {
+        process.env.ENABLE_MOCK_FALLBACK = original;
+      } else {
+        delete process.env.ENABLE_MOCK_FALLBACK;
+      }
+    }
   });
 });
 

@@ -18,7 +18,9 @@
 //        ▼
 // FlightResponse
 
-import { getFlight, getRecentFlights } from "./aviationstackService";
+import { getFlight, getRecentFlights, ProviderQuotaError } from "./aviationstackService";
+import { isMockDataAlways, isMockFallbackEnabled } from "../config";
+import { getMockDiscoveredFlights, getMockFlight } from "./mockFlightData";
 //typescript-only imports - primarily for ts checking ; not needed when program is actually running.
 import type { AviationstackFlightData } from "../types/aviationstack";
 import type {
@@ -265,7 +267,22 @@ function transformFlight(flight: AviationstackFlightData): FlightResponse {
 export async function investigateFlight(
   flightNumber: string,
 ): Promise<FlightResponse | null> {
-  const flight = await getFlight(flightNumber);
+  if (isMockDataAlways()) {
+    return getMockFlight(flightNumber);
+  }
+
+  let flight: AviationstackFlightData | null = null;
+  try {
+    flight = await getFlight(flightNumber);
+  } catch (error) {
+    if (error instanceof ProviderQuotaError && isMockFallbackEnabled()) {
+      console.warn(
+        `Upstream flight data quota exceeded during lookup for ${flightNumber}. Falling back to simulated flight data.`,
+      );
+      return getMockFlight(flightNumber);
+    }
+    throw error;
+  }
 
   if (!flight) {
     return null;
@@ -278,9 +295,26 @@ export const flightNumberPattern = /^[A-Z][A-Z0-9]{1,2}\d{1,4}$/;
 
 export async function discoverFlights(limit = 10): Promise<DiscoveryResponse> {
   const boundedLimit = Math.max(1, Math.min(limit, 30));
+
+  if (isMockDataAlways()) {
+    return getMockDiscoveredFlights(boundedLimit);
+  }
+
   // Fetch up to 3x requested limit to allow filtering out invalid or duplicate identifiers
   const fetchLimit = Math.min(50, Math.max(boundedLimit * 3, 15));
-  const rawFlights = await getRecentFlights(fetchLimit);
+  let rawFlights: AviationstackFlightData[] = [];
+
+  try {
+    rawFlights = await getRecentFlights(fetchLimit);
+  } catch (error) {
+    if (error instanceof ProviderQuotaError && isMockFallbackEnabled()) {
+      console.warn(
+        "Upstream flight data quota exceeded during discovery. Falling back to simulated discovery data.",
+      );
+      return getMockDiscoveredFlights(boundedLimit);
+    }
+    throw error;
+  }
 
   const seenFlightNumbers = new Set<string>();
   const discovered: DiscoveredFlight[] = [];

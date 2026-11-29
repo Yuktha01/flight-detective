@@ -62,3 +62,16 @@ export function getRateLimitConfig(env: NodeJS.ProcessEnv = process.env): RateLi
     max: Number.isFinite(max) && max > 0 ? max : 30,
   };
 }
+
+export function isMockFallbackEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.ENABLE_MOCK_FALLBACK !== undefined) {
+    return env.ENABLE_MOCK_FALLBACK === "true" || env.ENABLE_MOCK_FALLBACK === "1";
+  }
+  // Fallback mode is enabled by default to ensure reliability when upstream quota is exceeded
+  return true;
+}
+
+export function isMockDataAlways(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.USE_MOCK_DATA === "true" || env.USE_MOCK_DATA === "1";
+}
+

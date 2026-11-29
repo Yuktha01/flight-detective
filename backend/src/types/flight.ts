@@ -97,6 +97,12 @@ export interface FlightResponse {
    * Note: This reflects the application fetch time, not the upstream provider's radar freshness.
    */
   retrievedAt: string;
+
+  /**
+   * Indicates whether this record is served from simulated/mock fallback data
+   * (e.g. during upstream provider quota exhaustion).
+   */
+  isMock?: boolean;
 }
 
 export interface DiscoveredFlight {
@@ -117,5 +123,6 @@ export interface DiscoveredFlight {
 export interface DiscoveryResponse {
   flights: DiscoveredFlight[];
   retrievedAt: string;
+  isMock?: boolean;
 }
 

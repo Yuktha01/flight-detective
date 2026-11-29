@@ -84,6 +84,7 @@ export interface FlightResponse {
    * Note: This reflects the application fetch time, not the upstream provider's radar freshness.
    */
   retrievedAt: string;
+  isMock?: boolean;
 }
 
 export interface FlightApiErrorResponse {
@@ -111,4 +112,5 @@ export interface DiscoveredFlight {
 export interface DiscoveryResponse {
   flights: DiscoveredFlight[];
   retrievedAt: string;
+  isMock?: boolean;
 }

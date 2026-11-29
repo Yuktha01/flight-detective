@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getAllowedOrigins, getRateLimitConfig, validateConfig } from "./config";
+import {
+  getAllowedOrigins,
+  getRateLimitConfig,
+  isMockDataAlways,
+  isMockFallbackEnabled,
+  validateConfig,
+} from "./config";
 
 describe("validateConfig", () => {
   it("throws when AVIATIONSTACK_API_KEY is missing or empty", () => {
@@ -74,3 +80,32 @@ describe("getRateLimitConfig", () => {
     expect(config.max).toBe(15);
   });
 });
+
+describe("isMockFallbackEnabled", () => {
+  it("defaults to true when unset", () => {
+    expect(isMockFallbackEnabled({})).toBe(true);
+  });
+
+  it("can be disabled with ENABLE_MOCK_FALLBACK=false", () => {
+    expect(isMockFallbackEnabled({ ENABLE_MOCK_FALLBACK: "false" })).toBe(false);
+    expect(isMockFallbackEnabled({ ENABLE_MOCK_FALLBACK: "0" })).toBe(false);
+  });
+
+  it("can be explicitly enabled with ENABLE_MOCK_FALLBACK=true", () => {
+    expect(isMockFallbackEnabled({ ENABLE_MOCK_FALLBACK: "true" })).toBe(true);
+    expect(isMockFallbackEnabled({ ENABLE_MOCK_FALLBACK: "1" })).toBe(true);
+  });
+});
+
+describe("isMockDataAlways", () => {
+  it("defaults to false when unset", () => {
+    expect(isMockDataAlways({})).toBe(false);
+  });
+
+  it("returns true when USE_MOCK_DATA is true or 1", () => {
+    expect(isMockDataAlways({ USE_MOCK_DATA: "true" })).toBe(true);
+    expect(isMockDataAlways({ USE_MOCK_DATA: "1" })).toBe(true);
+    expect(isMockDataAlways({ USE_MOCK_DATA: "false" })).toBe(false);
+  });
+});
+
