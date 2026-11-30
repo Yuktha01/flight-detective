@@ -47,13 +47,9 @@ jobs:
 
       - name: Deploy package to AWS Lambda
         working-directory: backend
-        env:
-          VARS_FUNCTION_NAME: ${{ vars.LAMBDA_FUNCTION_NAME }}
         run: |
-          TARGET_FUNCTION="${VARS_FUNCTION_NAME:-$LAMBDA_FUNCTION_NAME}"
-          echo "Deploying flight-detective-lambda.zip to AWS Lambda function: $TARGET_FUNCTION in region: $AWS_REGION"
           aws lambda update-function-code \
-            --function-name "$TARGET_FUNCTION" \
+            --function-name "$LAMBDA_FUNCTION_NAME" \
             --region "$AWS_REGION" \
             --zip-file "fileb://flight-detective-lambda.zip"
 
