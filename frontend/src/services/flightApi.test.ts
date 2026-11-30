@@ -58,4 +58,38 @@ describe('flightApi base URL and endpoints', () => {
 
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.com/api/flights/discover')
   })
+
+  it('returns mock flight data when upstream provider quota is exceeded (HTTP 503)', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 503,
+      json: async () => ({
+        error: {
+          code: 'PROVIDER_QUOTA_EXCEEDED',
+          message: 'Upstream rate limits.',
+        },
+      }),
+    })
+
+    const result = await getFlight('BA249')
+    expect(result.flight.iata).toBe('BA249')
+    expect(result.isMock).toBe(true)
+  })
+
+  it('returns mock discovered flights when discover endpoint returns 503', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 503,
+      json: async () => ({
+        error: {
+          code: 'PROVIDER_QUOTA_EXCEEDED',
+          message: 'Upstream rate limits.',
+        },
+      }),
+    })
+
+    const result = await getDiscoveredFlights()
+    expect(result.flights.length).toBeGreaterThan(0)
+    expect(result.isMock).toBe(true)
+  })
 })
