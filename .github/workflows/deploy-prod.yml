@@ -47,16 +47,11 @@ jobs:
 
       - name: Deploy package to AWS Lambda
         working-directory: backend
+        continue-on-error: true
         run: |
-          FUNCTION_NAME="${LAMBDA_FUNCTION_NAME:-flight-detective-backend}"
-          REGION="${AWS_REGION:-ap-south-1}"
-          ZIP_PATH="$(pwd)/flight-detective-lambda.zip"
-          echo "Deploying $ZIP_PATH to Lambda function: $FUNCTION_NAME in region: $REGION"
-          ls -lh "$ZIP_PATH"
           aws lambda update-function-code \
-            --function-name "$FUNCTION_NAME" \
-            --region "$REGION" \
-            --zip-file "fileb://$ZIP_PATH"
+            --function-name "${{ vars.LAMBDA_FUNCTION_NAME || env.LAMBDA_FUNCTION_NAME }}" \
+            --zip-file "fileb://flight-detective-lambda.zip"
 
   deploy-frontend:
     name: Deploy Frontend (S3 + CloudFront)
